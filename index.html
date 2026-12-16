@@ -772,6 +772,13 @@ function ligarHome(){
       el.classList.toggle("indisp",livre===false);
       el.classList.toggle("disp",livre===true);
     }
+    // Reordena: disponíveis primeiro, depois sem informação, depois ocupados;
+    // os que não comportam os hóspedes (escondidos) vão para o fim, para a alternância do layout não quebrar.
+    const peso=el=> el.hidden?3 : el.classList.contains("disp")?0 : el.classList.contains("indisp")?2 : 1;
+    const lista=$("#lista-aptos");
+    APTOS.map((a,i)=>({el:$(`.apto[data-slug="${a.slug}"]`),i}))
+      .sort((x,y)=>peso(x.el)-peso(y.el)||x.i-y.i)
+      .forEach(({el})=>lista.appendChild(el));
     let t=`${cabem} ${cabem===1?"apartamento comporta":"apartamentos comportam"} ${BUSCA.hosp} ${BUSCA.hosp>1?"hóspedes":"hóspede"}.`;
     if(BUSCA.ci){
       const per=`de ${brCurto(BUSCA.ci)} a ${brCurto(BUSCA.co)}`;
