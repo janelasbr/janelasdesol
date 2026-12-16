@@ -60,7 +60,7 @@ p{margin:0}
 @media (max-width:820px){.nav{display:none}.top .btn{margin-left:auto}.brand span{font-size:1.1rem}}
 
 /* hero */
-.hero{padding:56px 0 88px;overflow:hidden;background:var(--sand)}
+.hero{padding:56px 0 88px;overflow-x:clip;background:var(--sand);position:relative;z-index:2}
 .hero .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
 .hero h1{max-width:13ch}
 .hero .lead{font-size:1.2rem;color:var(--muted);max-width:44ch;margin-top:22px}
@@ -76,8 +76,28 @@ p{margin:0}
 
 /* busca */
 .busca{margin-top:36px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(148px,1fr) minmax(148px,1fr) minmax(132px,.9fr) auto;gap:2px;max-width:740px;box-shadow:0 8px 28px -18px rgba(23,59,78,.35)}
-.busca label{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;cursor:pointer;min-width:0}
-.busca label:hover{background:var(--sand-soft)}
+.busca{position:relative}
+.busca label,.busca .campo{display:flex;flex-direction:column;align-items:flex-start;padding:8px 10px;border-radius:12px;cursor:pointer;min-width:0;border:0;background:transparent;text-align:left}
+.busca label:hover,.busca .campo:hover{background:var(--sand-soft)}
+.busca .campo span{font-size:.8rem;font-weight:600;color:var(--muted)}
+.busca .campo b{font-weight:500;font-size:1rem;padding:2px 0;line-height:1.6;white-space:nowrap}
+.busca .campo b.vazio{color:#9AA7AD;font-weight:400}
+.busca .campo[aria-expanded="true"]{background:var(--sand-soft);box-shadow:inset 0 0 0 2px var(--ocean)}
+.busca .campo:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ocean)}
+.cal-pop{position:absolute;z-index:20;top:calc(100% + 10px);left:0;width:min(700px,calc(100vw - 48px));background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px 16px;box-shadow:0 24px 60px -30px rgba(23,59,78,.55)}
+.cal-pop[hidden]{display:none}
+.cal-pop .pop-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.cal-pop .pop-topo p{font-weight:600}
+.cal-pop .pop-topo small{display:block;color:var(--muted);font-weight:400;font-size:.88rem}
+.cal-pop .pop-setas{display:flex;gap:8px}
+.cal-pop .pop-setas button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer}
+.cal-pop .pop-setas button:hover:not(:disabled){border-color:var(--ocean)}
+.cal-pop .pop-setas button:disabled{opacity:.35;cursor:default}
+.cal-pop .meses{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.cal-pop .mes-nome{text-align:center;font-weight:600;text-transform:capitalize;margin:6px 0 4px}
+.cal-pop .pop-rodape{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.cal-pop .pop-rodape .btn{padding:9px 18px;font-size:.95rem}
+@media (max-width:640px){.cal-pop .meses{grid-template-columns:1fr}.cal-pop{padding:16px}}
 .hero .busca{border-color:var(--sand-line)}
 .busca label span{font-size:.8rem;font-weight:600;color:var(--muted)}
 .busca input,.busca select{border:0;background:transparent;padding:2px 0;font-size:1rem;min-width:0;width:100%;cursor:pointer}
@@ -109,9 +129,12 @@ section{scroll-margin-top:80px}
 .apto-desc{color:var(--muted);max-width:48ch}
 .fatos{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 24px;padding:0;list-style:none}
 .fatos li{background:var(--sand-soft);border:1px solid var(--sand-line);border-radius:999px;padding:5px 13px;font-size:.92rem;font-weight:500}
-.apto.indisp{opacity:.45}
-.apto .tag-indisp{display:none;margin-bottom:10px;font-size:.9rem;font-weight:600;color:#8A4B12}
-.apto.indisp .tag-indisp{display:block}
+.apto.indisp{opacity:.6}
+.apto .tag-disp,.apto .tag-indisp{display:none;align-items:center;gap:8px;margin-bottom:10px;font-size:.92rem;font-weight:600}
+.apto .tag-disp::before,.apto .tag-indisp::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.apto .tag-disp{color:#1D7A3E}
+.apto .tag-indisp{color:#B3261E}
+.apto.disp .tag-disp,.apto.indisp .tag-indisp{display:flex}
 @media (max-width:860px){.apto,.apto:nth-child(even){grid-template-columns:1fr;gap:22px}.apto:nth-child(even) .apto-fotos{order:0}}
 
 /* direto */
@@ -566,6 +589,8 @@ function periodoLivre(slug,ci,co){
 
 /* ---------- estado da busca ---------- */
 const BUSCA={ci:"",co:"",hosp:2};
+// estado do calendário da página inicial (já vem com hoje e amanhã)
+const HS={ci:HOJE,co:addDias(HOJE,1),etapa:"ci",mes:null};
 
 /* ---------- home ---------- */
 function home(){
@@ -582,10 +607,11 @@ function home(){
         <h1>Apartamentos de temporada em Fortaleza e no Porto das Dunas</h1>
         <p class="lead">Quatro apartamentos inteiros, para 6 a 10 hóspedes, perto do mar. Escolha as datas aqui e feche a reserva direto com a gente pelo WhatsApp.</p>
         <form class="busca" id="busca" novalidate>
-          <label><span>Check-in</span><input type="date" id="b-ci" min="${HOJE}" value="${BUSCA.ci}"></label>
-          <label><span>Check-out</span><input type="date" id="b-co" min="${addDias(HOJE,1)}" value="${BUSCA.co}"></label>
+          <button type="button" class="campo" id="b-ci" aria-haspopup="dialog" aria-expanded="false"><span>Check-in</span><b></b></button>
+          <button type="button" class="campo" id="b-co" aria-haspopup="dialog" aria-expanded="false"><span>Check-out</span><b></b></button>
           <label><span>Hóspedes</span><select id="b-h">${opts}</select></label>
           <button class="btn btn-ocean" type="submit">Buscar</button>
+          <div class="cal-pop" id="b-pop" role="dialog" aria-label="Escolher datas" hidden></div>
         </form>
         <p class="busca-msg" id="busca-msg" aria-live="polite"></p>
       </div>
@@ -651,6 +677,7 @@ function cardApto(a){
       <img src="${IMG[f1]}" alt="" loading="lazy"><img src="${IMG[a.destaque||f2]}" alt="" loading="lazy"><img src="${IMG[f3]}" alt="" loading="lazy">
     </a>
     <div>
+      <p class="tag-disp">Disponível nas datas selecionadas</p>
       <p class="tag-indisp">Ocupado em parte das datas escolhidas</p>
       <span class="apto-local">${esc(a.local)}</span>
       <h3>${esc(a.nome)}</h3>
@@ -660,16 +687,79 @@ function cardApto(a){
     </div>
   </article>`;
 }
+function mesGrade(ano,mes){
+  const primeiro=new Date(ano,mes,1).getDay(), dias=new Date(ano,mes+1,0).getDate();
+  let cel=["D","S","T","Q","Q","S","S"].map(d=>`<span class="dow" aria-hidden="true">${d}</span>`).join("");
+  for(let i=0;i<primeiro;i++) cel+="<span></span>";
+  for(let d=1;d<=dias;d++){
+    const s=`${ano}-${pad(mes+1)}-${pad(d)}`;
+    let dis=s<HOJE;
+    if(HS.etapa==="co"&&HS.ci&&s>HS.ci&&noites(HS.ci,s)<CONFIG.minNoites) dis=true;
+    const cls=[];
+    if(s===HOJE) cls.push("hoje");
+    if(HS.ci===s) cls.push("ini");
+    if(HS.co===s) cls.push("fim");
+    if(HS.ci&&HS.co){ if(s>HS.ci&&s<HS.co) cls.push("entre"); if(s===HS.ci) cls.push("tem-fim"); }
+    cel+=`<button type="button" data-d="${s}" class="${cls.join(" ")}" ${dis?"disabled":""} aria-label="${d} de ${MESES[mes]}" ${HS.ci===s||HS.co===s?'aria-pressed="true"':""}>${d}</button>`;
+  }
+  return `<div><p class="mes-nome">${MESES[mes]} ${ano}</p><div class="cal-grid">${cel}</div></div>`;
+}
+function desenharBusca(){
+  const ci=$("#b-ci b"), co=$("#b-co b");
+  if(!ci) return;
+  ci.textContent=HS.ci?br(HS.ci):"Escolha"; ci.classList.toggle("vazio",!HS.ci);
+  co.textContent=HS.co?br(HS.co):"Escolha"; co.classList.toggle("vazio",!HS.co);
+  const pop=$("#b-pop");
+  $("#b-ci").setAttribute("aria-expanded",String(!pop.hidden&&HS.etapa==="ci"));
+  $("#b-co").setAttribute("aria-expanded",String(!pop.hidden&&HS.etapa==="co"));
+  if(pop.hidden) return;
+  const duplo=window.matchMedia("(min-width:641px)").matches;
+  if(!HS.mes){const b=deIso(HS.ci||HOJE);HS.mes=new Date(b.getFullYear(),b.getMonth(),1)}
+  const m=HS.mes, hojeD=new Date();
+  const podeVoltar=!(m.getFullYear()===hojeD.getFullYear()&&m.getMonth()===hojeD.getMonth());
+  const limite=new Date(); limite.setMonth(limite.getMonth()+12);
+  const podeAvancar=new Date(m.getFullYear(),m.getMonth()+(duplo?2:1),1)<=limite;
+  const m2=new Date(m.getFullYear(),m.getMonth()+1,1);
+  const n=HS.ci&&HS.co?noites(HS.ci,HS.co):0;
+  pop.innerHTML=`
+    <div class="pop-topo">
+      <p>${HS.etapa==="ci"?"Escolha a data de check-in":"Escolha a data de check-out"}<small>${n?`${n} ${n>1?"noites":"noite"}: ${brCurto(HS.ci)} a ${brCurto(HS.co)}`:HS.ci?`Check-in em ${brCurto(HS.ci)}`:"Toque no dia de chegada"}</small></p>
+      <div class="pop-setas"><button type="button" id="p-ant" aria-label="Mês anterior" ${podeVoltar?"":"disabled"}>&#8249;</button><button type="button" id="p-prox" aria-label="Próximo mês" ${podeAvancar?"":"disabled"}>&#8250;</button></div>
+    </div>
+    <div class="meses">${mesGrade(m.getFullYear(),m.getMonth())}${duplo?mesGrade(m2.getFullYear(),m2.getMonth()):""}</div>
+    <div class="pop-rodape"><button type="button" class="cal-limpar" id="p-limpar">Limpar datas</button><button type="button" class="btn btn-ocean" id="p-ok">${HS.ci&&HS.co?"Confirmar datas":"Fechar"}</button></div>`;
+  $("#p-ant").onclick=e=>{e.stopPropagation();HS.mes=new Date(m.getFullYear(),m.getMonth()-1,1);desenharBusca()};
+  $("#p-prox").onclick=e=>{e.stopPropagation();HS.mes=new Date(m.getFullYear(),m.getMonth()+1,1);desenharBusca()};
+  $("#p-limpar").onclick=e=>{e.stopPropagation();HS.ci=HS.co="";HS.etapa="ci";desenharBusca()};
+  $("#p-ok").onclick=e=>{e.stopPropagation();fecharPop()};
+}
+function abrirPop(etapa){
+  const pop=$("#b-pop");
+  HS.etapa=(etapa==="co"&&HS.ci)?"co":"ci";
+  const base=deIso((HS.etapa==="co"?HS.co||HS.ci:HS.ci)||HOJE);
+  HS.mes=new Date(base.getFullYear(),base.getMonth(),1);
+  pop.hidden=false; desenharBusca();
+  requestAnimationFrame(()=>pop.scrollIntoView({block:"nearest",behavior:"smooth"}));
+}
+function fecharPop(){const pop=$("#b-pop"); if(pop&&!pop.hidden){pop.hidden=true; desenharBusca()}}
 function ligarHome(){
-  const f=$("#busca"), msg=$("#busca-msg");
-  const ci=$("#b-ci"), co=$("#b-co");
-  ci.addEventListener("change",()=>{if(ci.value){co.min=addDias(ci.value,1); if(co.value&&co.value<=ci.value) co.value=addDias(ci.value,1)}});
+  const f=$("#busca"), msg=$("#busca-msg"), pop=$("#b-pop");
+  desenharBusca();
+  $("#b-ci").onclick=()=>{ if(!pop.hidden&&HS.etapa==="ci") fecharPop(); else abrirPop("ci"); };
+  $("#b-co").onclick=()=>{ if(!pop.hidden&&HS.etapa==="co") fecharPop(); else abrirPop("co"); };
+  pop.addEventListener("click",e=>{
+    e.stopPropagation();
+    const b=e.target.closest(".cal-grid button[data-d]"); if(!b||b.disabled) return;
+    const d=b.dataset.d;
+    if(HS.etapa==="ci"||!HS.ci||d<=HS.ci){ HS.ci=d; HS.co=""; HS.etapa="co"; desenharBusca(); }
+    else { HS.co=d; HS.etapa="ci"; desenharBusca(); setTimeout(fecharPop,250); }
+  });
   f.addEventListener("submit",async e=>{
     e.preventDefault();
-    BUSCA.ci=ci.value; BUSCA.co=co.value; BUSCA.hosp=+$("#b-h").value;
+    fecharPop();
+    BUSCA.ci=HS.ci; BUSCA.co=HS.co; BUSCA.hosp=+$("#b-h").value;
     msg.classList.remove("erro");
-    if((BUSCA.ci&&!BUSCA.co)||(!BUSCA.ci&&BUSCA.co)){msg.textContent="Preencha o check-in e o check-out, ou deixe os dois em branco.";msg.classList.add("erro");return}
-    if(BUSCA.ci&&BUSCA.co<=BUSCA.ci){msg.textContent="O check-out precisa ser depois do check-in.";msg.classList.add("erro");return}
+    if(BUSCA.ci&&!BUSCA.co){msg.textContent="Escolha também a data de check-out.";msg.classList.add("erro");abrirPop("co");return}
     msg.textContent="Consultando datas…";
     await Promise.all(APTOS.map(a=>carregarDisp(a.slug)));
     let cabem=0, livres=0, semInfo=0;
@@ -680,6 +770,7 @@ function ligarHome(){
       let livre=null;
       if(cabe){cabem++; if(BUSCA.ci){livre=periodoLivre(a.slug,BUSCA.ci,BUSCA.co); if(livre===null)semInfo++; else if(livre)livres++;}}
       el.classList.toggle("indisp",livre===false);
+      el.classList.toggle("disp",livre===true);
     }
     let t=`${cabem} ${cabem===1?"apartamento comporta":"apartamentos comportam"} ${BUSCA.hosp} ${BUSCA.hosp>1?"hóspedes":"hóspede"}.`;
     if(BUSCA.ci){
@@ -694,6 +785,8 @@ function ligarHome(){
     $("#apartamentos").scrollIntoView();
   });
 }
+document.addEventListener("click",e=>{ if(!e.target.closest("#busca")) fecharPop(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") fecharPop(); });
 
 /* ---------- página do apartamento ---------- */
 let CAL=null;
