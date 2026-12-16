@@ -1,0 +1,35 @@
+name: Atualizar calendários
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # a cada 30 minutos
+  workflow_dispatch:          # permite rodar na mão, pela aba Actions
+
+permissions:
+  contents: write
+
+jobs:
+  ical:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar o iCal de cada apartamento na Stays
+        run: |
+          mkdir -p ical
+          for c in BU05J BU01J JQ01J BU03J; do
+            if curl -fsSL "https://plan.stays.net/apartment/$c/ical" -o bruto.ics && grep -q "BEGIN:VCALENDAR" bruto.ics; then
+              # guarda só as datas (sem códigos de reserva nem descrições)
+              tr -d '\r' < bruto.ics | grep -E '^(BEGIN|END|DTSTART|DTEND|SUMMARY)' > "ical/$c.ics"
+            else
+              echo "Falha ao baixar $c; mantendo a cópia anterior."
+            fi
+          done
+          rm -f bruto.ics
+
+      - name: Salvar se algo mudou
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ical
+          git diff --cached --quiet || (git commit -m "Atualiza calendários da Stays" && git push)
